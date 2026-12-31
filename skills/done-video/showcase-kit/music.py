@@ -1,7 +1,7 @@
 import numpy as np, wave
 from scipy.signal import butter,sosfilt,fftconvolve
-SR=48000; BPM=120; B=60/BPM; BAR=4*B; NB=37; N=int((NB*BAR+1)*SR); rng=np.random.default_rng(21)
-bus={k:np.zeros((N,2)) for k in("pad","bass","pluck","bell","drum","kick","fx")}
+SR=48000; BPM=120; B=60/BPM; BAR=4*B; NB=37; N=int((NB*BAR+1)*SR); rng=np.random.default_rng(77)
+bus={k:np.zeros((N,2)) for k in("pad","sub","keys","pulse","lead","drum","kick","fx")}
 hz=lambda m:440*2**((m-69)/12)
 def put(b,t,x,g=1,pan=0):
     i=int(t*SR); x=np.asarray(x); 
@@ -44,76 +44,77 @@ def riser(d):
     return out*((t/d)**2.2)[:,None]
 def impact(): t=T(2.4); return np.stack([np.tanh(1.5*np.sin(2*np.pi*(36*t+3.2*(1-np.exp(-9*t))))*np.exp(-t*2.6))+.16*lp(rng.normal(size=len(t)),2600)*np.exp(-t*4)]*2,1)
 
-# --- the walrus band: tuba, marimba, clarinet-ish lead, finger snaps, water drops. Shuffled eighths = the waddle.
-def tuba(m,d):
-    t=T(d); f=hz(m)*(1-.035*np.exp(-t*38)); ph=2*np.pi*np.cumsum(f)/SR; x=sum(np.sin(k*ph)*a for k,a in((1,1),(2,.62),(3,.40),(4,.20),(5,.11),(6,.06)))
-    return np.tanh(1.1*x)*np.minimum(1,t/.018)*np.clip((d-t)/.05,0,1)*(.72+.28*np.exp(-t*7))
-def marimba(m,d=.7):
-    t=T(d); f=hz(m); return (np.sin(2*np.pi*f*t)*np.exp(-t*6.2)+.34*np.sin(2*np.pi*3.93*f*t)*np.exp(-t*21)+.12*np.sin(2*np.pi*9.2*f*t)*np.exp(-t*55)+.05*rng.normal(size=len(t))*np.exp(-t*320))*np.minimum(1,t/.0015)*np.minimum(1,(d-t)/.03)
-def reed(m,d):
-    t=T(d); f=hz(m); v=1+.0045*np.sin(2*np.pi*5.4*t)*np.minimum(1,t/.25); ph=2*np.pi*np.cumsum(f*v)/SR; x=sum(np.sin(k*ph)*a for k,a in((1,1),(2,.05),(3,.36),(5,.17),(7,.07)))
-    return x*np.minimum(1,t/.022)*np.clip((d-t)/.06,0,1)*(.82+.18*np.exp(-t*5))
-def bloop(f0=420,d=.16): t=T(d); return np.sin(2*np.pi*np.cumsum(f0*(1+1.5*(t/d)**1.6))/SR)*np.sin(np.pi*np.minimum(1,t/d))**1.3
-def snap(): t=T(.16); n=rng.normal(size=(len(t),2)); return sosfilt(butter(2,[1500,5200],"band",fs=SR,output="sos"),n,axis=0)*(np.exp(-t*48)+.6*np.exp(-np.maximum(0,t-.011)*70)*(t>.011))[:,None]
-def shaker(): t=T(.07); return hp(rng.normal(size=len(t)),6200)*np.sin(np.pi*t/.07)**1.5*.5
-def gulp(): t=T(.34); return np.sin(2*np.pi*np.cumsum(330*np.exp(-t*7)+70)/SR)*np.exp(-t*8)*np.minimum(1,t/.004)
-SW=2/3                                   # where the off-beat eighth falls: a lazy shuffle
-at=lambda bar,b8: (bar*4+b8//2+(SW if b8%2 else 0))*B
-# F major, cheeky: F D7 Gm C7, darker for the pile of answers
-Ch={"F":(41,[57,60,65,67]),"D7":(38,[54,60,62,66]),"Gm":(43,[58,62,65,67]),"C7":(36,[58,60,64,67]),"Bb":(34,[58,62,65,69]),"Bdim":(35,[56,59,62,65]),"Dm":(38,[57,62,65,69]),"Bbm":(34,[58,61,65,70]),"A7":(45,[55,61,64,67])}
+# --- a restrained product-launch track: electric piano, a muted synth pulse, warm pad, sub bass, tight drums. Straight, not swung.
+def keys(m,d=2.2,v=1.):
+    t=T(d); f=hz(m); tine=.16*np.sin(2*np.pi*f*14*t)*np.exp(-t*22)*(m<76)
+    x=np.sin(2*np.pi*f*t+(.95*v*np.exp(-t*3.2)+.12)*np.sin(2*np.pi*f*t)+tine)*np.exp(-t*(1.1+.012*(m-50)))*np.minimum(1,t/.005)*np.clip((d-t)/.18,0,1)
+    tr=.12*np.sin(2*np.pi*4.0*t); return np.stack([x*(1+tr),x*(1-tr)],1)*.75
+def pulse(m,br,d=.26):
+    t=T(d); f=hz(m); x=0
+    for k in range(1,15): x=x+np.sin(2*np.pi*f*k*t+.3*k)/k*np.exp(-k/br)*np.exp(-t*(9+2.2*k))
+    return x*np.minimum(1,t/.004)*np.minimum(1,(d-t)/.04)
+def sub(m,d): t=T(d); f=hz(m); return (np.sin(2*np.pi*f*t)+.22*np.sin(4*np.pi*f*t)+.07*np.sin(6*np.pi*f*t))*np.minimum(1,t/.012)*np.clip((d-t)/.06,0,1)
+def snare(): t=T(.2); n=rng.normal(size=(len(t),2)); return lp(hp(n,1100),6800)*(np.exp(-t*26))[:,None]*.34+(np.sin(2*np.pi*196*t)*np.exp(-t*34)*.30)[:,None]
+def shaker(): t=T(.05); return hp(rng.normal(size=len(t)),7000)*np.sin(np.pi*t/.05)**2*.5
+def hit(): t=T(.7); return (np.tanh(1.3*np.sin(2*np.pi*(44*t+2.1*(1-np.exp(-16*t)))))*np.exp(-t*6.5))
+# C minor / E flat: open, add9 voicings
+Ab=(44,[60,63,67,70]);Bb=(46,[62,65,69,72]);Cm=(36,[58,63,67,70]);Eb=(39,[58,62,65,70]);Fm=(41,[60,63,67,68]);Gm=(43,[58,62,65,70]);EbG=(43,[58,63,65,70])
 sec=[("hi",3),("ctf",7),("pain",3),("walrus",3),("dash",4),("portal",4),("people",4),("insights",4),("end",5)]; st={};n=0
 for k,l in sec: st[k]=n; n+=l
-P=["F","D7","Gm"]+["F","F","D7","D7","Gm","C7","C7"]+["Dm","Bbm","A7"]+["Dm","Gm","C7"]+["F","D7","Gm","C7"]+["Bb","Bdim","F","D7"]+["Gm","C7","F","D7"]+["Bb","Bdim","F","C7"]+["Gm","C7","F","F","F"]
-def inn(b,*ks): return any(st[k]<=b<st[k]+dict(sec)[k] for k in ks)
-fifth=lambda r: r+7 if r<40 else r-5
-hook=[[(0,77),(1,74),(2,72),(5,74),(6,77)],[(0,78),(2,74),(3,72),(6,69)],[(0,70),(1,74),(2,79),(5,77),(6,74)],[(0,76),(2,72),(3,70),(4,67),(7,72)]]
+P=[Ab,Bb,Eb]+[Ab,Ab,EbG,EbG,Fm,Fm,Bb]+[Cm,Cm,Fm]+[Cm,Cm,Bb]+[Ab,EbG,Fm,Bb]+[Ab,EbG,Cm,Bb]+[Fm,Gm,Ab,Bb]+[Ab,EbG,Cm,Bb]+[Ab,EbG,Fm,Bb,Eb]
+inn=lambda b,*ks:any(st[k]<=b<st[k]+dict(sec)[k] for k in ks)
+arp=[0,2,1,2,3,2,1,2]
 for b in range(st["end"]+4):
-    r,v=Ch[P[b]]; quiet=inn(b,"hi","ctf"); pain=inn(b,"pain"); full=not quiet and not pain; big=inn(b,"dash","portal","people","insights"); last=b>=st["end"]
-    # tuba: root on 1, fifth on 3, a pick-up into the next bar
-    if pain:
-        for i in range(8): put("bass",at(b,i),tuba(r+12 if i%4==2 else r,.16),.17+.03*(b-st["pain"]))
-    else:
-        put("bass",at(b,0),tuba(r,.34),.40); put("bass",at(b,4),tuba(fifth(r),.30),.34)
-        if b%2 or full: put("bass",at(b,7),tuba(r+2 if b%4<3 else r-1,.14),.24)
-        if big: put("bass",at(b,3),tuba(r+12,.13),.17)
-    # marimba comp on the off-beats, answers in the gaps
-    if not pain:
-        for i in((1,3,5,7) if b>=st["ctf"] else (1,5)):
-            for j,m in enumerate(v[:3]): put("pluck",at(b,i)+j*.004,marimba(m+12),.105 if i in(1,5) else .075,pan=-.35+.2*j)
-        if quiet and b%2: 
-            for i,m in((5,v[3]+12),(6,v[2]+12),(7,v[1]+12)): put("pluck",at(b,i),marimba(m+12),.12,pan=.4)
-    else:
-        for i in range(12): put("pluck",(b*4+i/3)*B,marimba(v[[0,1,2,3,2,1][i%6]]+12+12*(b-st["pain"]==2),.4),.07+.012*(b-st["pain"])*3,pan=.6*np.sin(i))
-        put("pad",b*BAR,pad([m for m in v],BAR,700+300*(b-st["pain"])),.10)
-    # lead: the walrus tune, only where the voice leaves room to be under it
-    if (big and (b-st["dash"])%8<4) or last or inn(b,"hi"):
-        for i,m in hook[b%4 if not inn(b,"hi") else b]:
-            put("bell",at(b,i),reed(m if not last else m,.30),.050 if not last else .070,pan=.18)
-    elif big:
-        for i,m in hook[b%4]: put("pluck",at(b,i),marimba(m,.9),.17,pan=.25)
+    t0=b*BAR; r,v=P[b]; pain=inn(b,"pain"); eat=inn(b,"walrus") and b<st["walrus"]+2; groove=(st["walrus"]+2<=b<st["end"]); light=inn(b,"ctf") and b>=st["ctf"]+2; end=inn(b,"end")
+    put("pad",t0,pad([r+12,*v[:3]],BAR,520+170*(b-st["pain"]) if pain else 1250 if groove else 850),.085 if groove else .10)
+    # electric piano: held chords, with a pushed second hit in the groove
+    if not pain and not eat:
+        for i,m in enumerate(v): put("keys",t0+i*.009,keys(m,2.0,.8),.115)
+        if groove or light:
+            for i,m in enumerate(v[1:]): put("keys",t0+2.5*B+i*.006,keys(m,1.0,.6),.075)
+    # pulse: steady eighths, opening up as the story does
+    br=1.2 if b<st["ctf"] else 1.9 if inn(b,"ctf") else 1.0+.9*(b-st["pain"]) if pain else 2.0 if eat else 3.1 if groove else 2.2
+    for s in range(16 if pain and b>=st["pain"]+1 or groove else 8):
+        n16=16 if pain and b>=st["pain"]+1 or groove else 8; m=v[arp[s%8]]+(0 if not groove else 12 if s%8==4 else 0)
+        put("pulse",t0+s*BAR/n16,pulse(m,br),(.20 if s%(n16//4)==0 else .13)*(.8 if n16==16 else 1),pan=.45*np.sin(s*2.4))
+    # sub bass
+    lo=r-12 if r>43 else r
+    if groove or light:
+        for s,l in((0,1.3),(1.5,.8),(2.5,1.3)): put("sub",t0+s*B,sub(lo,l*B),.36 if groove else .27)
+    elif pain or eat: put("sub",t0,sub(lo,BAR*.98),.20+.03*(b-st["pain"]))
+    elif b or end: put("sub",t0,sub(lo,BAR*.96),.24)
     # drums
-    if full or b>=st["ctf"]+2 and not pain:
-        put("kick",at(b,0),kick(),.34); put("kick",at(b,4),kick(),.30)
-        if full: put("kick",at(b,3),kick(),.16)
-    if not pain:
-        for i in(2,6): put("drum",at(b,i),snap(),.42 if full else .30,pan=.1)
-        if full:
-            for i in range(8): put("drum",at(b,i),shaker(),.20 if i%2 else .11,pan=-.4)
-            for i in(2,6): put("drum",at(b,i),clap(),.10 if b<st["dash"] else .15)
-    else:
-        for i in range(4+4*(b-st["pain"])): put("drum",(b*4+i*4/(4+4*(b-st["pain"])))*B,rim(),.07)
-    # water drops
-    if b%2==0 and not pain: put("fx",at(b,3),bloop(380+90*(b%5)),.075,pan=.55); put("fx",at(b,7),bloop(560+70*(b%3),.12),.055,pan=-.55)
-# transitions: a rise into each new part, a slide-down gulp where the walrus eats, one big hit when it arrives
-for k,l in(("ctf",.5),("pain",.5),("walrus",1.5),("dash",.5),("portal",.5),("end",1)): put("fx",(st[k]-l)*BAR,riser(l*BAR),.10)
-for k in("walrus","dash","end"): put("fx",st[k]*BAR,impact(),.36 if k!="end" else .30)
-for i,x in enumerate((2,3,4,5)): put("fx",(st["walrus"]*4+x)*B,gulp(),.34)
-# stop on the last word, then the "ta-da"
+    if groove:
+        for s in range(4): put("kick",t0+s*B,kick(),.40)
+        for s in(1,3): put("drum",t0+s*B,snare(),.40)
+        for s in range(8): put("drum",t0+s*B/2,hat(),.13 if s%2 else .06,pan=.22)
+        for s in range(16): put("drum",t0+s*B/4,shaker(),.055*(1 if s%4==2 else .6),pan=-.35)
+    elif light:
+        for s in(0,2): put("kick",t0+s*B,kick(),.28)
+        for s in range(8): put("drum",t0+s*B/2,hat(),.075 if s%2 else .035,pan=.22)
+        if b>=st["ctf"]+4:
+            for s in(1,3): put("drum",t0+s*B,snare(),.17)
+    elif pain:
+        for s in range(8): put("drum",t0+s*B/2,hat(),.05+.012*(b-st["pain"]),pan=.3 if s%2 else -.3)
+    elif end and b>=st["end"]+2:
+        for s in(0,2): put("kick",t0+s*B,kick(),.26)
+        for s in range(8): put("drum",t0+s*B/2,hat(),.06 if s%2 else .03,pan=.22)
+# a short, plain motif on the piano: twice in the groove and once to close
+motif=[[(0,75),(1.5,74),(2.5,70)],[(0,74),(2,70)],[(0,72),(1.5,75),(2.5,79)],[(0,77),(2,74)]]
+for a in(st["portal"],st["insights"]):
+    for i in range(4):
+        for s,m in motif[i]: put("lead",(a+i)*BAR+s*B,keys(m+12 if m<72 else m,1.8,1.1),.105,pan=-.12)
+for b,m in((0,75),(1,74),(2,70),(st["end"],75),(st["end"]+1,74),(st["end"]+2,72),(st["end"]+3,74)): put("lead",b*BAR+B*2,keys(m+12,2.2,.8),.070,pan=.15)
+# joins, and four low hits where the answers are eaten
+for k,l in(("ctf",.5),("walrus",1),("end",.5)): put("fx",(st[k]-l)*BAR,riser(l*BAR),.055)
+put("fx",(st["walrus"]+1)*BAR,riser(BAR),.075)
+for x in(2,3,4,5): put("fx",(st["walrus"]*4+x)*B,hit(),.42)
+put("fx",(st["walrus"]+2)*BAR,impact(),.34); put("fx",st["end"]*BAR,impact(),.20)
+for s in range(4): put("drum",(st["end"]*4-1)*B+s*B/4,snare(),.12+.06*s)
+# the last chord, on the last word
 h=(st["end"]+4)*BAR
-for i,m in enumerate((53,57,60,65,69,72,77)): put("pluck",h+i*.014,marimba(m+12,1.6),.20,pan=-.6+.2*i)
-put("bass",h,tuba(41-12,.8),.5); put("bass",h,tuba(41,.8),.36); put("kick",h,kick(),.5); put("fx",h,impact(),.34)
-for m in(65,69,72): put("bell",h,reed(m+12,.9),.045,pan=.1)
-put("fx",h+B*1.5,bloop(420,.2),.13,pan=.4); put("fx",h+B*2,bloop(700,.16),.11,pan=-.3)
+for i,m in enumerate((51,58,63,67,70,74,77)): put("keys",h+i*.014,keys(m,2.0,1.),.17)
+put("pad",h,pad([51,58,62,67],BAR*.9,1500),.12); put("sub",h,sub(39,BAR*.9),.34); put("fx",h,impact(),.28); put("lead",h+B,keys(86,2,.7),.05)
 def verb(x,d,g):
     t=T(d); ir=hp(rng.normal(size=(len(t),2)),350)*np.exp(-t*6.9/d)[:,None]; ir=lp(ir,6500); ir/=np.sqrt((ir**2).sum(0)); return np.stack([fftconvolve(x[:,c],ir[:,c])[:N] for c in(0,1)],1)*g
 def delay(x,dt,g):
@@ -122,9 +123,12 @@ def delay(x,dt,g):
         k=int(dt*SR*i); s=np.zeros_like(x); s[k:]=x[:-k]*(g**i); y+=lp(s if i%2==0 else s[:,::-1],5200)
     return y
 
-pl=bus["pluck"]; wet=verb(pl*.55+bus["bell"]*.8+bus["drum"]*.20+bus["fx"]*.35+bus["pad"]*.4,1.1,.34)
-mus=bus["pad"]*1.2+bus["bass"]*.62+pl*2.1+bus["bell"]*1.9+bus["drum"]*1.5+bus["kick"]*.70+bus["fx"]*.9+wet*1.4
-mus=hp(mus,32); mus=np.tanh(mus/np.abs(mus).max()*1.5)/np.tanh(1.5); end=int(NB*BAR*SR); mus=mus[:end]; f=int(.8*SR); mus[-f:]*=np.linspace(1,0,f)[:,None]**1.5
+pu=delay(bus["pulse"],.75*B,.30); wet=verb(pu*.30+bus["keys"]*.5+bus["lead"]*1.0+bus["drum"]*.10+bus["pad"]*.3,1.7,.34)
+sc=np.ones(N)
+for b in range(st["walrus"]+2,st["end"]):
+    for s in range(4): i=int((b*BAR+s*B)*SR); t=T(.30); sc[i:i+len(t)]=np.minimum(sc[i:i+len(t)],1-.42*np.exp(-t*10))
+mus=(bus["pad"]*1.5+bus["sub"]*.36+pu*2.3+wet*1.5+bus["keys"]*1.15)*sc[:,None]+bus["lead"]*2.0+bus["drum"]*3.3+bus["kick"]*.60+bus["fx"]*.85
+mus=hp(mus,32); mus=mus+.55*hp(mus,2200,1); mus=np.tanh(mus/np.abs(mus).max()*1.15)/np.tanh(1.15)*.62; end=int(NB*BAR*SR); mus=mus[:end]; f=int(.9*SR); mus[-f:]*=np.linspace(1,0,f)[:,None]**1.5
 with wave.open("music/bed.wav","wb") as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((mus*30000).astype(np.int16).tobytes())
 for k,b in bus.items(): print(k,round(20*np.log10(np.sqrt((b**2).mean())+1e-9),1),end="  ")
-print("\nby part",[(k,round(20*np.log10(mus[int(st[k]*BAR*SR):int((st[k]+l)*BAR*SR)].std()),1)) for k,l in sec])
+print("\nby part",[(k,round(float(20*np.log10(mus[int(st[k]*BAR*SR):int((st[k]+l)*BAR*SR)].std())),1)) for k,l in sec])
