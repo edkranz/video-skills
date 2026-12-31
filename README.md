@@ -22,13 +22,16 @@ Restart Claude Code, then ask: **"set up my talking avatar"**.
 
 - macOS or Windows. Setup installs the tools it needs (`uv`, `ffmpeg`, Node, `yt-dlp`).
 - A front-facing photo of yourself.
-- Something to draw the cartoon: a `GEMINI_API_KEY`, or an image app such as Gemini or ChatGPT.
-- A voice: a paid ElevenLabs plan, or a free local voice on Apple Silicon or an NVIDIA card (6 GB download).
+- Any image generator that accepts reference pictures: ChatGPT, Gemini, an OpenAI or Gemini API key, or an image
+  tool your agent already has. The agent works out which to use, or tell it which you prefer.
+- A voice, either:
+  - **Qwen (free)**: runs on your own computer, no account needed. Apple Silicon Mac or NVIDIA card, 6 GB download.
+  - **ElevenLabs (paid plan)**: works on any computer.
 
 ## Good to know
 
-- Your photo, voice and cartoon stay in `~/.done-video` on your computer, except what you send to the image app or
-  ElevenLabs you choose.
+- Your photo, voice and cartoon stay in `~/.done-video` on your computer, except what you send to the image
+  generator, and to ElevenLabs if you use it.
 - Only clone your own voice, or one you have permission to use.
 - Videos are rendered with [Remotion](https://remotion.dev/license), which is free for individuals and small teams;
   larger companies need a licence.

@@ -82,8 +82,10 @@ job title, and the AI narrator's name (default `<First name>'s AI`), then write 
 1. **Choose the engine.** `STUDIO doctor` prints `local voice possible here:` with `mlx` (Apple Silicon), `cuda`
    (NVIDIA) or `no`. Offer only what fits:
    - **ElevenLabs**: best quality, any computer, paid per character; a new clone needs a paid plan (Starter or above).
-   - **Local Qwen**: free after a 6 GB download, slower; Apple Silicon or NVIDIA only.
-   - **Both** (recommended when local is possible): free Qwen drafts, ElevenLabs final.
+   - **Local Qwen**: free, runs on their own computer and needs no account or key; a 6 GB download, slower; Apple
+     Silicon or NVIDIA only. It can do everything: set both `draft` and `final` to `qwen`.
+   - **Both** (recommended when local is possible and they already pay for ElevenLabs): free Qwen drafts, ElevenLabs final.
+   If they don't want to pay and local is possible, use Qwen alone and skip step 2.
    With `no` local voice and no paid ElevenLabs plan, there is no way to voice videos: say so and stop.
 2. **ElevenLabs key** (if chosen). If doctor says the key is not set, ask the person to create one at
    elevenlabs.io (Developers, API keys; allow Text to Speech, Voices and Forced Alignment, which times every word exactly so the mouth lands on it) and add it **in their own terminal**:
@@ -119,17 +121,18 @@ Done when they say the test sounds like them.
 
 ## 4. Avatar
 
-1. **Photo.** Tell them the photo goes to an image model (Google's or the one they use). Ask for a front-facing
+1. **Photo.** Tell them the photo goes to the image model you use in step 2 (Google's, OpenAI's or another). Ask for a front-facing
    photo of themselves in good light. Save it to `<home>/avatar/photo.jpg`.
 2. **Draw the cartoon** in the house style with [prompt.md](prompt.md): the photo, plus `<home>/engine/style-ref.png`
    as the style reference (its style, never its face). Write two versions to `<home>/avatar/draft-1.png` and `draft-2.png`.
-   Use the first way that works:
-   - the `generate-image` skill, if it is installed and `agy` runs (`agy --version`);
-   - the Gemini API, if `GEMINI_API_KEY` is set (check without printing it:
-     `uv run --no-project python -c "import os; print(bool(os.environ.get('GEMINI_API_KEY')))"`); prompt.md, "Gemini API".
-     The person adds that key the same way as the ElevenLabs one;
-   - otherwise the person's own image app, such as the Gemini app or ChatGPT: prompt.md, "Image app".
-   An HTTP 429 means the image quota ran out: wait for the reset it names, or use the next way.
+   **You choose how to draw it.** Any image model works if it accepts both pictures as references (the photo and the
+   style). Look at what this person already has: an image skill or tool in this session, an API key that is set
+   (`GEMINI_API_KEY`, `OPENAI_API_KEY` or another provider's), or an image app such as ChatGPT or Gemini. If they named
+   one, use it. If several would work, ask which they prefer; if one does, use it and say which. Check a key without printing it:
+   `uv run --no-project python -c "import os; print([k for k in ('GEMINI_API_KEY', 'OPENAI_API_KEY') if os.environ.get(k)])"`.
+   A key may cost them money per picture: say so before the first one. prompt.md has the prompt and notes for each way.
+   With no tool and no key, use their image app: it needs no setup.
+   An HTTP 429 means the image quota ran out: wait for the reset it names, or use another way.
    Show both drafts and let them pick (the image app makes one at a time instead). A non-square picture is cropped to a centred square first.
 3. **Build the rig**: `STUDIO avatar <picked.png>`, then `STUDIO open` `<home>/avatar/check/found.png` and `visemes.png`.
    found.png must show red lid lines over both eyes, green irises, a blue line on the mouth and a yellow line on the chin;

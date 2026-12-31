@@ -24,9 +24,20 @@ With the `generate-image` skill, pass this prompt as it says. Check that the fil
 the image tool sometimes saves to a slightly different path, and the image is then the newest file in `agy`'s
 own folder (`.gemini/antigravity-cli/brain/<session>/` under the user's home folder).
 
+## Any image API
+
+For a provider whose key is set (OpenAI, Gemini or another). Read the provider's current docs first: model names and
+request formats change often. Then write a short Python script (run it with `uv run --no-project python <script>`) that:
+1. uses the provider's newest image model that takes reference images. For OpenAI that is image **editing** with
+   several input images, not plain text-to-image, which would never see the photo;
+2. sends the prompt without its first sentence and without "Save the result to", with the photo first and the style
+   second, and says in the text which is which ("the first image", "the second image") in place of the paths;
+3. asks for a square picture and saves it to `<OUT>`.
+Read the key from the environment, send it in the request header, and never put it in the URL, the script or your reply.
+
 ## Gemini API
 
-When `GEMINI_API_KEY` is set. Write a short Python script (run it with `uv run --no-project python <script>`) that:
+Details for Gemini, when `GEMINI_API_KEY` is set. Write a short Python script (run it with `uv run --no-project python <script>`) that:
 1. lists `https://generativelanguage.googleapis.com/v1beta/models` and picks the newest model whose name contains
    `-image` and whose `supportedGenerationMethods` include `generateContent` (not `imagen-*`, which is a different API);
 2. POSTs to `.../v1beta/models/<model>:generateContent` with the prompt text (without its first sentence and without
@@ -37,7 +48,7 @@ A free-tier key may have no image quota at all: then use another way.
 
 ## Image app
 
-When neither of the ways above works, the person makes the drafts in an image app they already use: the Gemini app
+The person makes the drafts in an image app they already use: the Gemini app
 (gemini.google.com, or the phone app) or ChatGPT. Ask which one they use. These apps draw one picture per message,
 so this way makes one draft, and another only when it is needed.
 1. Copy the photo and `<home>/engine/style-ref.png` into `<home>/avatar/for-image-app/` as `1-photo.jpg` and

@@ -20,7 +20,7 @@ reaches it as its sibling `../setup-done-video/engine`.
 - A voice engine, never the system voice:
   - **ElevenLabs**: an API key in your environment (`ELEVENLABS_API_KEY`). Any computer.
   - **Local Qwen3-TTS**: free, on Apple Silicon (MLX) or an NVIDIA GPU (CUDA), about 6 GB download.
-- For the cartoon: the `generate-image` skill, a `GEMINI_API_KEY`, or any image app you paste a prompt into.
+- For the cartoon: any image tool, API or app that accepts reference pictures.
 
 Remotion is free for individuals and small teams; a company over its size limit needs a Remotion company licence
 (remotion.dev/license). Check before using this across a company.
