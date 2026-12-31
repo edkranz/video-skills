@@ -2,6 +2,13 @@
 
 Each version lists what changed and, under "Profile", any change an update (setup-done-video) must make to `profile.json`.
 
+## 1.1.0
+
+- Screenshots stay still: the slow zoom on `shot` visuals is gone.
+- Scenes dissolve into each other over 8 frames instead of cutting.
+- The cartoon smiles after the last line (`Puppet` takes `smile`, 0 to 1).
+- Profile: none.
+
 ## 1.0.0
 
 - First release: studio.py (install, doctor, avatar, transcribe, say, preview, new, voice, layout, render),

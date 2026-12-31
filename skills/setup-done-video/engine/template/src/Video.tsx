@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {Puppet, PropsContext} from './puppet';
 import {BlackCard, Clip, Shot, Summary, Terminal, TitleCard} from './visuals';
 import {C, FONT} from './theme';
@@ -8,10 +8,13 @@ import {Props, Scene} from './types';
 // A done video in the usual order (intro, overview, pain, demo, outro): one visual per scene, the speaker's
 // cartoon in the camera box, the chapter name top left, and subtitles. Every value comes from props.json.
 
-const CameraBox: React.FC<{from: number}> = ({from}) => (
+// Each scene dissolves over the one before it, so no cut is abrupt.
+const DISSOLVE = 8;
+
+const CameraBox: React.FC<{from: number; smile?: number}> = ({from, smile}) => (
   <div style={{position: 'absolute', right: 56, bottom: 56, width: 300, height: 300, borderRadius: 150, overflow: 'hidden',
     background: C.camera, border: `6px solid ${C.white}`, boxShadow: '0 12px 40px rgba(0,0,0,0.25)'}}>
-    <Puppet size={300} from={from} />
+    <Puppet size={300} from={from} smile={smile} />
   </div>
 );
 
@@ -38,6 +41,12 @@ const Captions: React.FC<{props: Props}> = ({props}) => {
 
 const SceneView: React.FC<{scene: Scene; props: Props}> = ({scene, props}) => {
   const v = scene.visual;
+  const frame = useCurrentFrame();
+  const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+  const shown = scene.start === 0 ? 1 : interpolate(frame, [0, DISSOLVE], [0, 1], clamp);
+  // The cartoon smiles once the last word is out.
+  const done = (scene.lines[scene.lines.length - 1]?.end ?? scene.end) - scene.start;
+  const smile = scene === props.scenes[props.scenes.length - 1] ? interpolate(frame, [done, done + 8], [0, 1], clamp) : 0;
   // A Before/After card fills the screen until the scene's first line starts.
   const cardEnd = scene.card && scene.lines.length ? scene.lines[0].start - scene.start : 0;
   const body = v.type === 'title' ? <TitleCard props={props} from={scene.start} /> :
@@ -46,10 +55,10 @@ const SceneView: React.FC<{scene: Scene; props: Props}> = ({scene, props}) => {
     v.type === 'terminal' ? <Terminal visual={v} scene={scene} /> :
     <Summary visual={v} scene={scene} />;
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{opacity: shown}}>
       {body}
       {v.type !== 'title' && <Chapter label={scene.label} />}
-      {v.type !== 'title' && <CameraBox from={scene.start} />}
+      {v.type !== 'title' && <CameraBox from={scene.start} smile={smile} />}
       {cardEnd > 0 && (
         <Sequence durationInFrames={cardEnd} layout="none">
           <BlackCard text={scene.card as string} />
@@ -63,8 +72,8 @@ export const Video: React.FC<Props> = (props) => (
   <PropsContext.Provider value={props}>
     <AbsoluteFill style={{background: C.page}}>
       <Audio src={staticFile('narration.wav')} />
-      {props.scenes.map((s) => (
-        <Sequence key={s.id} from={s.start} durationInFrames={Math.max(1, s.end - s.start)}>
+      {props.scenes.map((s, i) => (
+        <Sequence key={s.id} from={s.start} durationInFrames={Math.max(1, s.end - s.start) + (i < props.scenes.length - 1 ? DISSOLVE : 0)}>
           <SceneView scene={s} props={props} />
         </Sequence>
       ))}

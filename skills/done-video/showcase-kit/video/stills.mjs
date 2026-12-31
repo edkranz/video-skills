@@ -1,0 +1,4 @@
+import {bundle} from '@remotion/bundler'; import {selectComposition, renderStill, openBrowser} from '@remotion/renderer'; import fs from 'node:fs';
+const ts=process.argv.slice(3).map(Number), out=process.argv[2]; fs.mkdirSync(out,{recursive:true});
+const serveUrl=await bundle({entryPoint:'src/index.ts',symlinkPublicDir:true}); const b=await openBrowser('chrome'); const composition=await selectComposition({serveUrl,id:'Film',puppeteerInstance:b});
+let i=0; await Promise.all(Array.from({length:4},async()=>{while(i<ts.length){const t=ts[i++]; await renderStill({serveUrl,composition,frame:Math.min(composition.durationInFrames-1,Math.round(t*30)),output:`${out}/s${t.toFixed(1).padStart(5,'0')}.jpg`,imageFormat:'jpeg',jpegQuality:85,puppeteerInstance:b,scale:.5});}})); await b.close({silent:true}); console.log('ok',ts.length);

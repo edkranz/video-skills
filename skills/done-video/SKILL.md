@@ -1,6 +1,6 @@
 ---
 name: done-video
-description: Use when the user asks for a done video, a demo or walkthrough video of shipped work, a video for a PR, PBI or issue, or to narrate a change in their AI voice with their cartoon avatar; also for redoing or fixing one.
+description: Use when the user asks for a done video, a demo or walkthrough video of shipped work, a video for a PR, PBI or issue, or to narrate a change in their AI voice with their cartoon avatar; also for a promo, launch or explainer video of a whole product hosted by their AI avatar, its music or YouTube thumbnail, or for redoing or fixing one.
 disable-model-invocation: false
 ---
 
@@ -12,6 +12,9 @@ their cartoon talks in the camera box. Every video has the same look; only the s
 
 `STUDIO` means `uv run "<home>/engine/studio.py"`, where home is `~/.done-video` (Windows `%USERPROFILE%\.done-video`).
 Never use the system voice (`say`, SAPI), for anything.
+
+**Which video?** One shipped change, for a PR or a Sprint Review: carry on below. A whole product, "show off the new X",
+music, or matching the beat: do the preflight, then follow [showcase.md](showcase.md).
 
 ## 0. Preflight
 
@@ -68,6 +71,8 @@ the scene's `visual.src` relative to `public/` (`"shots/before.png"`).
   click, and move it off the target after.
 - **CLI or API.** Use a `terminal` visual with the real commands and real output, trimmed to what matters.
 - A quoted value (a count, a time, a price) must match what the shot shows.
+- Show the click itself: cursor arrives, clicks, result appears. Screens stay still; point with `clicks`.
+- Show made-up data: Northwind as the client, invented people with believable job titles.
 
 ## 5. Draft
 
@@ -95,7 +100,7 @@ approved them: fix the timing, never the script.
    | It shows | Cause and fix |
    |---|---|
    | `timing: whisper` | Whisper's word times are up to 0.3 s off, so shapes land on the neighbouring word. Get exact times: if the ElevenLabs key allows Forced Alignment, the next `STUDIO voice` re-times every Whisper line for free; ask the user to tick it on their key (elevenlabs.io, Developers, API keys). Without it, an ElevenLabs line is exact once voiced again: delete its two files (`voice/<file>.wav` and `.wav.json`, named by `mouth`) and run `voice`. That costs the line's characters and gives a new take: ask first. A Qwen line can only be re-timed by Forced Alignment. |
-   | `timing: aligned`, a cue that does not fit its word, or one on the wrong word | The engine's lip sync is wrong. Tell the user it is an engine bug, with the `mouth` output and the strip, and offer to open an issue on edkranz/talking-avatar-skill titled `done-video - <what is wrong>` (ask first: it is public). Do not work around it. |
+   | `timing: aligned`, a cue that does not fit its word, or one on the wrong word | The engine's lip sync is wrong. Tell the user it is an engine bug, with the `mouth` output and the strip, and offer to open an issue on edkranz/video-skills titled `done-video - <what is wrong>` (ask first: it is public). Do not work around it. |
    | The right cue, but the strip shows another shape | The render is older than the layout (`mouth` says so): render again. Otherwise the rig: show visemes.png and offer to rebuild the avatar (setup-done-video). |
    A sound shorter than a frame (a quick T, D or K) may not show; that is normal. Closed lips (M B P), lip under
    teeth (F V) and the pucker (OO W) always show.

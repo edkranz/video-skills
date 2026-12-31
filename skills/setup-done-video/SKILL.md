@@ -159,4 +159,4 @@ Done when they have watched it and doctor says `ready`. Tell them to ask for "a 
 | Accepting an avatar whose rig marks are wrong | It will talk with a mouth in the wrong place. Redraw it. |
 | Rewriting profile.json to redo one part | Change only that part. |
 | Regenerating the avatar picture on an update | The rig rebuilds from the saved portrait; the picture stays. |
-| Editing `<home>/engine` to fix something | The next update replaces it. Fix it in the skill's own `engine/` (github.com/edkranz/talking-avatar-skill) and bump `VERSION`. |
+| Editing `<home>/engine` to fix something | The next update replaces it. Fix it in the skill's own `engine/` (github.com/edkranz/video-skills) and bump `VERSION`. |

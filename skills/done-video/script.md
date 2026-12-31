@@ -42,7 +42,7 @@
 | `type` | Fields | Shows |
 |---|---|---|
 | `title` | none | Project, title, the person's name, and the cartoon large. Use it for the intro. |
-| `shot` | `src`, optional `clicks: [{line, box}]`, `blur: [box]`, `size` | A screenshot in a browser window, slowly zooming. A click box highlights when line `line` (from 0) starts. |
+| `shot` | `src`, optional `clicks: [{line, box}]`, `blur: [box]`, `size` | A screenshot in a browser window, held still. A click box highlights when line `line` (from 0) starts. |
 | `clip` | `src`, optional `startFrom` (frames), `size` | A recorded mp4 in a browser window, muted, starting after the card. |
 | `terminal` | `lines` (strings; `$ ` lines show as commands), optional `title` | A terminal window that prints its lines as the scene is spoken. |
 | `summary` | `points` | Ticked summary points. Use it for the outro. |

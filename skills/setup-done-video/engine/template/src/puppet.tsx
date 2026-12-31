@@ -108,7 +108,7 @@ const lidShape = (e: Eye, k: number) => {
  * counts from the Sequence's start, but the cues and the narration count from the video's start: `from` is
  * the frame the enclosing Sequence starts at.
  */
-export const Puppet: React.FC<{size: number; from?: number}> = ({size, from = 0}) => {
+export const Puppet: React.FC<{size: number; from?: number; smile?: number}> = ({size, from = 0, smile = 0}) => {
   const props = React.useContext(PropsContext);
   const frame = useCurrentFrame() + from;
   const config = useVideoConfig();
@@ -130,16 +130,25 @@ export const Puppet: React.FC<{size: number; from?: number}> = ({size, from = 0}
 
   const voice = speakingAt(frame, lines) ? voiceRaw : 0;
   const dl = track.dials[Math.min(frame, durationInFrames - 1)];
-  const blink = track.blink[frame] ?? 0;
+  const blink = (track.blink[frame] ?? 0) * (1 - smile);
   const t = frame / fps;
   const tilt = 1.1 * Math.sin((2 * Math.PI * t) / 5.3) + 0.45 * Math.sin((2 * Math.PI * t) / 2.7 + 1.3) + 1.4 * voice * Math.sin((2 * Math.PI * t) / 1.9);
   const nod = (1.6 * Math.sin((2 * Math.PI * t) / 3.9) + 5 * voice) * s;
   const sway = 2.0 * Math.sin((2 * Math.PI * t) / 6.1 + 0.4) * s;
-  const browPx = Math.min(1, track.lift[frame] + 1.2 * Math.max(0, voice - 0.55)) * 0.032 * d;
+  const browPx = Math.min(1, track.lift[frame] + 0.7 * smile + 1.2 * Math.max(0, voice - 0.55)) * 0.032 * d;
   const jawPx = dl.open * r.mouth.gapMax * 0.3;
   const gx = track.gaze.x[frame] * 0.045 * d;
   const gy = track.gaze.y[frame] * 0.045 * d;
   const mouth = mouthShape(r.mouth, d, dl);
+  // A held grin: the corners go up and out, the lips part over the top teeth, and the cheeks crease.
+  const grin = smile > 0.01 && dl.open < 0.05 ? (() => {
+    const {x, y, half} = r.mouth, h = half * (1 + 0.24 * smile), cy = y - 22 * smile, up = y + 5 * smile, lo = y + 44 * smile;
+    const top = `C${x - h * 0.5},${up} ${x + h * 0.5},${up} ${x + h},${cy}`;
+    return {
+      lips: `M${x - h},${cy} ${top} C${x + h * 0.62},${lo} ${x - h * 0.62},${lo} ${x - h},${cy} Z`,
+      creases: [-1, 1].map((q) => `M${x + q * (h + 1)},${cy - 9 * smile} Q${x + q * (h + 9 * smile)},${cy} ${x + q * (h + 2)},${cy + 9 * smile}`),
+    };
+  })() : null;
   const lw = r.lineWidth;
   const full = {x: 0, y: 0, width: W, height: H};
   const id = `rig-${frame}`;
@@ -174,7 +183,12 @@ export const Puppet: React.FC<{size: number; from?: number}> = ({size, from = 0}
           ))}
         </g>
         <g fill="none" stroke={r.line} strokeLinecap="round" strokeLinejoin="round">
-          {mouth.open ? (
+          {grin ? (
+            <>
+              <path d={grin.lips} fill={TEETH} strokeWidth={lw} />
+              {grin.creases.map((c) => <path key={c} d={c} strokeWidth={lw * 0.8} />)}
+            </>
+          ) : mouth.open ? (
             <>
               <path d={mouth.hole} fill={INSIDE} stroke="none" />
               <g clipPath={`url(#${id}-hole)`} stroke="none">

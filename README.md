@@ -1,19 +1,19 @@
-# Talking avatar skill
+# Video skills
 
 Two agent skills (made for Claude Code) that turn a photo of you into a cartoon that talks in your own cloned voice,
-and use it to narrate short demo videos.
+and use it to present short demo and launch videos.
 
 <img src="skills/setup-done-video/engine/style-ref.png" width="220" alt="Example cartoon avatar">
 
 | Skill | What it does |
 |---|---|
 | `setup-done-video` | Run once. Draws your cartoon, rigs its mouth, eyes and brows so it can talk, clones your voice, and plays a preview. |
-| `done-video` | Makes a 1-4 minute video of something you built, narrated by your cartoon. |
+| `done-video` | Makes a 1-4 minute video of something you built, narrated by your cartoon. Ask for a showcase instead and it makes a launch film of a whole product: the real app on screen, visuals on the beat, new music and a YouTube thumbnail. |
 
 ## Install
 
 ```bash
-npx skills add edkranz/talking-avatar-skill
+npx skills add edkranz/video-skills
 ```
 
 Restart Claude Code, then ask: **"set up my talking avatar"**.

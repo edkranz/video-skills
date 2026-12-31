@@ -62,10 +62,9 @@ export const Shot: React.FC<{visual: Extract<Visual, {type: 'shot'}>; scene: Sce
   const {fps} = useVideoConfig();
   const [sw] = visual.size ?? [1600, 900];
   const k = FRAME.w / sw;
-  const zoom = interpolate(frame, [0, scene.end - scene.start], [1, 1.035]);
   return (
     <Window>
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${zoom})`, transformOrigin: '50% 40%'}}>
+      <div style={{position: 'absolute', inset: 0}}>
         <Img src={staticFile(visual.src)} style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover'}} />
         {(visual.blur ?? []).map(([x, y, w, h], i) => (
           <div key={i} style={{position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k, backdropFilter: 'blur(14px)', background: 'rgba(255,255,255,0.2)'}} />

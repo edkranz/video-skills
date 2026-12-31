@@ -853,7 +853,7 @@ def cmd_layout(args):
         t += s.get('hold', 0) + 0.45
         scenes.append({'id': s['id'], 'label': s.get('label', s['id'].capitalize()), 'card': s.get('card'),
                        'start': round(start * FPS), 'end': round(t * FPS), 'visual': s.get('visual', {'type': 'title'}), 'lines': lines})
-    t += 0.6
+    t += 1.6  # time for the closing smile
     total = round(t * FPS)
     scenes[-1]['end'] = total
     mix = np.zeros(int(t * SR) + SR, np.int32)

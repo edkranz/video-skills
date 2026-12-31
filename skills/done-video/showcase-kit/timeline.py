@@ -1,0 +1,53 @@
+"""Scenes on a 120 BPM bar grid; voice lines placed inside them, with extra pauses at chosen words. Writes timeline.json and narration.wav."""
+import json, wave, subprocess, sys, numpy as np
+BAR=60/120*4; SR=48000
+# id, bars, [(voice take, start in scene, {word index: extra pause before it})]
+S=[("hi",3,[("hi-1",.5,{4:0,11:0})]),
+   ("ctf",7,[("ctf-1",.25,{10:.1,18:0,21:.1,24:.1,28:.15})]),
+   ("pain",3,[("pain-0",.25,{9:0})]),
+   ("walrus",3,[("walrus-1",.25,{2:0,7:0,10:0})]),
+   ("dash",4,[("dash-1",.25,{2:0,6:.3,16:.1})]),
+   ("portal",4,[("portal-1",.25,{7:0,14:0})]),
+   ("people",4,[("people-0",.25,{3:.3,10:.5,15:0})]),
+   ("insights",4,[("insights-0",.25,{3:0,9:0})]),
+   ("end",5,[("end-0",.25,{8:0,12:.2})])]
+GRID=.25   # marked words are held back until they land on the next half beat
+def load(n):
+    x=wave.open(f"voice/{n}.wav"); a=np.frombuffer(x.readframes(x.getnframes()),np.int16).astype(np.float64)
+    return a
+def words(n):
+    c=json.load(open(f"voice/{n}.json"))["chars"]; w=[];cur=[]
+    for ch in c+[[" ",0,0]]:
+        if ch[0].isspace():
+            if cur: w.append(cur)
+            cur=[]
+        else: cur.append(ch)
+    return w
+t=0; scenes=[]; allw=[]; total=sum(b for _,b,_ in S)*BAR; mix=np.zeros(int((total+1)*SR)); speaking=[]
+for sid,bars,vs in S:
+    sc={"id":sid,"start":t,"end":t+bars*BAR,"words":[]}
+    for n,off,pauses in vs:
+        a=load(n); ws=words(n); base=t+off; add=0; prev=0; e=np.sqrt(np.convolve(a**2,np.ones(480)/480,"same"))
+        cuts=[]
+        for i,w in enumerate(ws):
+            if i in pauses:
+                at=base+add+w[0][1]+pauses[i]; pauses[i]+=(-at)%GRID if (-at)%GRID<GRID-.02 else 0; add+=pauses[i]
+                lo,hi=int(ws[i-1][-1][1]*SR),int((w[0][1]+.12)*SR); k=lo+int(np.argmin(e[lo:hi])); cuts.append((k,pauses[i])); print('pause',n,'|',''.join(c[0] for c in ws[i-1]),'...',''.join(c[0] for c in w),'gap',round(w[0][1]-ws[i-1][-1][1],2))
+        add=0; pos=int(base*SR); f=int(.012*SR)
+        for k,p in cuts+[(len(a),0)]:
+            seg=a[prev:k].copy(); 
+            if prev: seg[:f]*=np.linspace(0,1,f)
+            if k<len(a): seg[-f:]*=np.linspace(1,0,f)
+            mix[pos:pos+len(seg)]+=seg; pos+=len(seg)+int(p*SR); prev=k
+        for i,w in enumerate(ws):
+            if i in pauses: add+=pauses[i]
+            sh=base+add; d={"w":"".join(c[0] for c in w),"start":w[0][1]+sh,"end":w[-1][2]+sh,"chars":[[c,x+sh,y+sh] for c,x,y in w]}
+            sc["words"].append(d); allw.append(d)
+        speaking.append([base,pos/SR])
+        assert pos/SR<t+bars*BAR+.3,(n,pos/SR-t,bars*BAR)
+    scenes.append(sc); t+=bars*BAR
+json.dump({"bar":BAR,"total":total,"scenes":scenes,"speaking":speaking},open("timeline.json","w"))
+pk=np.abs(mix).max(); mix=np.clip(mix,-32767,32767)
+with wave.open("voice/mix.wav","wb") as w: w.setnchannels(1);w.setsampwidth(2);w.setframerate(SR);w.writeframes(mix.astype(np.int16).tobytes())
+for s in scenes: print(f"{s['id']:9}{s['start']:7.2f}-{s['end']:7.2f}  "+" ".join(f"{w['w']}@{w['start']-s['start']:.2f}" for w in s["words"])+f"  | ends {s['words'][-1]['end']-s['start']:.2f}/{s['end']-s['start']:.2f}")
+print("total",total)
